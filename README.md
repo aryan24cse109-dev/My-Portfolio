@@ -12,7 +12,7 @@
 
 ## Video Walkthrough
 
-[![Watch the portfolio walkthrough](docs/screenshots/thumbnail.png)](https://youtu.be/u6LlcMk9W0k)
+![Watch the portfolio walkthrough](docs/screenshots/thumbnail.png)](https://youtu.be/u6LlcMk9W0k)
 
 ## Screenshots
 
