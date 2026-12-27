@@ -1,6 +1,6 @@
 # Asset map
 
-All raster images remain PNG; no assets are renamed, moved, converted, or regenerated.
+The archive displays one primary evidence image per mission when available.
 
 ## Brand and icons
 
@@ -19,21 +19,22 @@ All raster images remain PNG; no assets are renamed, moved, converted, or regene
 
 ## Profile
 
-- `frontend/public/images/profile/aryan-hero.png` — 1122×1402; portrait with dark backdrop, used in hero and prioritized.
-- `frontend/public/images/profile/aryan-cutout.png` — 1672×941; wide right-aligned portrait with negative space; retained for future suitable section.
-- `frontend/public/images/profile/aryan-secondary.png` — 1122×1402; alternate studio portrait, not currently repeated.
-- `frontend/public/images/profile/aryan-workspace.png` — 1122×1402; workspace portrait used in About.
+- `frontend/public/images/profile/aryan-hero.png` — 1021×945; seated portrait, used on Command Centre.
+- `frontend/public/images/profile/aryan-secondary.png` — 1068×807; night portrait used on Secure Communications.
+- `frontend/public/images/profile/aryan-workspace.png` — 1280×960; torso-framed portrait used on Operator Dossier.
 
-## Project screenshot mapping
+## Mission evidence
 
-All screenshots are PNG, have descriptive `alt`, and are rendered with Next Image. Project galleries use natural image aspect ratios.
+| Mission | File relative to `frontend/public/images/projects/` |
+|---|---|
+| Jashn Mate | `jashnmate/dashboard.png` (supplied dashboard) |
+| Wealthra AI | `wealthra/dashboard.png` |
+| DealLens | `deallens/cover.png` |
+| IntelliLand AI | `intelliland/Dashboard.png` |
+| Open Source Contributions | `open-source/code-contributions.png` |
 
-- DealLens: `cover.png` (1900×907) card/lead; `comparison - analysis.png` (1392×902) comparison gallery; `communication.png` (1895×895) draft gallery.
-- Wealthra: `dashboard.png` (1902×858) card/lead; `invoice.png` (1912×911), `payment.png` (1911×912), `client-message.png` (1906×837), `analytics.png` (1913×912), and `ai-assistant.png` (1912×845) gallery. `client-page.png` (1911×801) and `sign-in.png` (1037×672) remain available but are not currently used.
-- IntelliLandAI: `Dashboard.png` (1917×920) card/lead; `Document-Processing.png` (1910×847), `Validation.png` (1917×927), `GIS.png` (1907×921), `audit-history.png` (1908×923) gallery. `Sign-in.png` (1015×837) remains available but is not currently used.
-- Open source: `code-contributions.png` (1913×907) homepage contribution overview; `pr-details.png` (1915×787) and `merged-pr.png` (1908×911) GitHub page illustrations. They are not used to support an unverified aggregate count.
-- Return-Rate-Reducer: `dashboard.png` (1887×888), `risk-analysis.png` (1900×905), and `session.png` (1885×912) are all excluded because they contain boAt branding; no screenshot is used. A neutral CSS matrix visualization illustrates the user-provided deterministic weights.
+Next Image preserves evidence aspect ratios. The supplied Jashn Mate dashboard is present, and the archive includes a missing-image fallback. The three portraits use content-hashed imports from their exact public source files so image variants are refreshed after a photo replacement.
 
-## Rendering guidance
+## Globe assets
 
-Project screenshots are never stretched or cropped; use `object-fit: contain` for lead/detail images and natural width in galleries. The hero portrait uses a controlled `cover` crop with the face kept high in frame. Below-the-fold images are lazy by default; the hero is prioritized.
+`frontend/public/images/geography/` contains the equirectangular Earth texture and three orthographic SVG views. Country outlines derive from [Natural Earth 1:110m Admin 0 Countries (v5.1.2)](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_admin_0_countries.geojson), using the [Natural Earth public-domain terms](https://www.naturalearthdata.com/about/terms-of-use/). Jaipur is marked at 26.92° N, 75.82° E, per the [Rajasthan Jaipur Metro project report](https://transport.rajasthan.gov.in/content/dam/transport/metro/Project/DPR%20Phase%20II/DPR%20Phase%20II.pdf#page=6).

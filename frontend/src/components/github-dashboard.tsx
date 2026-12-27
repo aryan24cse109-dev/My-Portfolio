@@ -1,5 +1,7 @@
 "use client";
 
+import { routes } from "@/lib/routes";
+
 import Image from "next/image";
 import { Fragment, useState } from "react";
 import type { GitHubDashboardData } from "@/lib/github";
@@ -25,7 +27,7 @@ export function GitHubDashboard({ initialData, readme }: { initialData: GitHubDa
   async function selectYear(year: number) {
     setLoading(true);
     try {
-      const response = await fetch(`/api/github?year=${year}`);
+      const response = await fetch(`${routes.githubApi}?year=${year}`);
       const next = await response.json() as GitHubDashboardData;
       setData(next);
     } catch {

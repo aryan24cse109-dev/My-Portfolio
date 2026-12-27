@@ -1,0 +1,242 @@
+.war-room {
+  --war-rule: #36545e;
+  --war-paper: #e5eef2;
+  --war-accent: #a0e5d9;
+  --war-muted: #a8bbc5;
+  width: min(100%, 1536px);
+  margin: 0 auto;
+  padding-block: 10px;
+  min-width: 0;
+}
+.war-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(145px, .72fr) minmax(0, 3.3fr);
+  align-items: center;
+  min-height: clamp(380px, 65svh, 620px);
+  padding: clamp(12px, 2.2vw, 35px) clamp(14px, 2.7vw, 48px) clamp(14px, 2.4vw, 37px) 0;
+  border-block-start: 1px solid #273943;
+  background: #0a121b;
+}
+.war-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 16%, #31485129 16.1%, transparent 16.3%, transparent 86%, #31485124 86.1%, transparent 86.3%),
+    linear-gradient(0deg, transparent 30%, #415b6529 30.3%, transparent 30.6%),
+    linear-gradient(138deg, #152632 0%, #0d1620 32%, #0a141d 75%);
+}
+.war-set { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.war-floor {
+  position: absolute;
+  inset: auto -18% -32% -18%;
+  height: 62%;
+  transform: perspective(300px) rotateX(47deg);
+  transform-origin: 50% 0;
+  background-image: linear-gradient(#5b89934c 1px, transparent 1px), linear-gradient(90deg, #5b89934c 1px, transparent 1px);
+  background-size: 100% 31px, 53px 100%;
+  mask-image: linear-gradient(black, transparent 84%);
+  opacity: .48;
+}
+.war-operator {
+  position: absolute;
+  bottom: 2%;
+  left: 0;
+  width: clamp(160px, 20.7%, 325px);
+  height: 92%;
+  overflow: visible;
+}
+.war-console { fill: #101e28; stroke: #42616a; stroke-width: .8; }
+.war-console-edge { fill: none; stroke: #44636c; stroke-width: .8; }
+.war-operator-body { transform-origin: 120px 343px; }
+.war-operator-arm { transform-origin: 153px 145px; }
+.war-room[data-phase="retrieve"] .war-operator-arm { animation: war-arm 660ms cubic-bezier(.2,.6,.2,1) both; }
+.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-operator-body { animation: war-approach 420ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-operator-arm { animation-delay: 110ms; }
+.war-room[data-phase="dismiss"] .war-operator-arm { animation: war-sweep 320ms ease-in-out both; }
+.war-gesture-signal { opacity: 0; }
+.war-room[data-phase="retrieve"] .war-gesture-signal { animation: war-signal 480ms 150ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-gesture-signal { animation-delay: 260ms; }
+.war-gesture-signal path { stroke-dasharray: 1; }
+.war-room[data-phase="retrieve"] .war-gesture-signal path { animation: war-travel 480ms 150ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-gesture-signal path { animation-delay: 260ms; }
+@keyframes war-sweep {
+  0%, 100% { transform: rotate(30deg); }
+  48% { transform: rotate(6deg) translateX(-6px); }
+}
+@keyframes war-approach {
+  from { transform: translate(-12px, 7px) scale(.92); opacity: .55; }
+}
+@keyframes war-arm {
+  0%, 100% { transform: rotate(30deg) translateX(-4px); }
+  31% { transform: rotate(0); }
+  60% { transform: rotate(-11deg) translateX(2px); }
+}
+@keyframes war-signal { 0%, 100% { opacity: 0; } 21%, 59% { opacity: 1; } }
+@keyframes war-travel { from { stroke-dashoffset: 1; } to { stroke-dashoffset: -.15; } }
+
+.war-projection {
+  grid-column: 2;
+  position: relative;
+  min-width: 0;
+  background: #0b1922;
+  border-inline-start: 1px solid var(--war-rule);
+  border-block: 1px solid #30444c;
+}
+.war-display { position: relative; isolation: isolate; padding: clamp(15px, 2.35vw, 38px); }
+.war-display::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  border-block-start: 1px solid var(--war-accent);
+  background: linear-gradient(112deg, #68d1c82b 0%, transparent 60%);
+  transform-origin: left center;
+  opacity: 0;
+}
+.war-display::after {
+  content: "";
+  position: absolute;
+  inset: 8px 10px auto auto;
+  width: 17px;
+  height: 12px;
+  border-block-start: 1px solid #80aaa9;
+  border-inline-end: 1px solid #80aaa9;
+  pointer-events: none;
+}
+/* The display animation ends after the staggered content and retrieval gesture. */
+.war-room[data-phase="retrieve"] .war-display { animation: war-materialize 810ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display::before { animation: war-projection-light 540ms 95ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display header { animation: war-detail-in 260ms 150ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display figure { animation: war-detail-in 310ms 220ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display :is(.war-mission-notes,.war-operation-notes) { animation: war-detail-in 300ms 290ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display .war-infrastructure { animation: war-detail-in 260ms 345ms ease-out both; }
+.war-room[data-phase="retrieve"] .war-display .war-record-links { animation: war-detail-in 230ms 410ms ease-out both; }
+.war-room[data-phase="dismiss"] .war-display { animation: war-dismiss 320ms ease-in both; }
+@keyframes war-dismiss {
+  to { opacity: .24; transform: perspective(650px) translateX(-16px) rotateY(3deg) scale(.98); }
+}
+@keyframes war-projection-light {
+  0% { opacity: 0; transform: translateX(-12px) skewY(-3deg) scaleX(.88); }
+  34% { opacity: .9; transform: translateX(-5px) skewY(-1deg) scaleX(.99); }
+  100% { opacity: 0; }
+}
+@keyframes war-materialize {
+  0%, 16% { opacity: .72; transform: perspective(1000px) translateX(7px) rotateY(-3deg); }
+  79%, 100% { opacity: 1; transform: none; }
+}
+@keyframes war-detail-in {
+  from { opacity: .63; transform: translateY(3px); }
+}
+.war-record-heading { margin-bottom: clamp(12px, 2.3vh, 24px); }
+.war-record-id {
+  margin: 0;
+  color: var(--war-accent);
+  font: 500 .69rem/1.4 var(--mono);
+  letter-spacing: .085em;
+}
+.war-record-heading h2 {
+  margin-block: 3px 4px;
+  color: var(--war-paper);
+  font-size: clamp(2rem, 3.8vw, 4.6rem);
+  text-wrap: balance;
+}
+.war-record-heading > p:not(.war-record-id) { margin: 0; color: var(--war-muted); font-size: .93rem; line-height: 1.42; }
+.war-mission-content { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  grid-template-areas: "evidence notes" "infrastructure notes";
+  gap: 12px clamp(14px, 2.4vw, 34px); align-items: start; }
+.war-evidence { grid-area: evidence; margin: 0; min-width: 0; }
+.war-evidence figcaption, .war-display h3, .war-operation-facts dt { margin: 0 0 5px; color: #c7dbdf; font: 600 .8rem/1.35 var(--display); }
+.war-evidence a { display: block; position: relative; width: 100%; outline: 1px solid #55707b; background: #101e27; }
+.war-evidence img { object-fit: contain; }
+.war-evidence svg { position: absolute; right: 6px; bottom: 6px; color: #eefbf8; background: #0d1d27; padding: 4px; width: 24px; height: 24px; }
+.war-evidence a:hover { outline-color: var(--war-accent); }
+.war-copy { margin: 0; max-width: 70ch; color: #cfdee5; font-size: clamp(.84rem, 1.05vw, 1rem); line-height: 1.53; }
+.war-record-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 5px; }
+.war-record-links a {
+  display: inline-flex; gap: 5px; align-items: center; min-height: 44px; padding-inline: 2px;
+  color: var(--war-accent); font-size: .84rem; text-underline-offset: 4px;
+}
+.war-record-links a:hover { text-decoration: underline; }
+.war-mission-notes { grid-area: notes; }
+.war-infrastructure { grid-area: infrastructure; align-self: start; border-block-start: 1px solid #2d4651; padding-top: 8px; }
+.war-infrastructure ul { display: flex; gap: 4px 14px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
+.war-infrastructure li { color: #bdcfd8; font: .73rem/1.44 var(--mono); }
+.war-infrastructure li:not(:last-child)::after { content: "·"; color: #619595; margin-inline-start: 12px; }
+.war-room[data-view="operations"] .war-projection { width: min(100%, 1040px); justify-self: end; }
+.war-room[data-view="operations"] .war-record-heading h2 { max-width: 20ch; font-size: clamp(2.1rem, 4.3vw, 4.9rem); text-wrap: initial; }
+.war-operation-content { display: grid; grid-template-columns: minmax(115px, .72fr) minmax(0, 2fr); gap: clamp(16px, 3.6vw, 54px); }
+.war-operation-facts { display: grid; align-content: start; gap: 12px; margin: 0; border-inline-start: 1px solid #769e9e; padding-inline-start: 13px; }
+.war-operation-facts dt { color: var(--war-muted); margin: 0; }
+.war-operation-facts dd { margin: 2px 0 0; color: var(--war-paper); font: 600 .99rem/1.28 var(--display); }
+.war-operation-outcome { margin-top: 12px; border-block-start: 1px solid #2b444f; padding-top: 9px; }
+.war-operation-outcome p { color: var(--war-muted); }
+
+.war-control-deck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(8px, 1.7vw, 27px); align-items: stretch; border-block: 1px solid #2c434d; }
+.war-playback { display: flex; align-items: center; padding: 1px 4px; color: var(--war-accent); }
+.war-playback :is(a,button) { display: grid; place-items: center; width: 44px; min-height: 44px; cursor: pointer; }
+.war-playback button:disabled { color: #607983; cursor: default; }
+.war-playback :is(a,button:not(:disabled)):hover { color: white; background: #193039; }
+.war-index { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 0; align-items: stretch; }
+.war-index :is(a,button) {
+  display: grid; justify-items: start; align-content: center; min-width: 0; min-height: 48px; padding: 6px 9px;
+  color: #acbec7; border-block-start: 2px solid transparent; text-align: start;
+  font: 500 clamp(.71rem, 1.03vw, .87rem)/1.23 var(--display); cursor: pointer;
+}
+.war-index .war-record-id { color: #9fb6bd; font-size: .62rem; }
+.war-index :is([aria-current],[aria-pressed="true"]) { border-color: #91d4c8; background: #11232b; color: var(--war-paper); }
+.war-index :is([aria-current],[aria-pressed="true"]) .war-record-id { color: var(--war-accent); }
+.war-index :is(a,button):hover { background: #152932; color: white; }
+@media (min-width: 801px) and (max-height: 800px) {
+  .war-room[data-view="missions"] .war-stage { padding-block: 12px; }
+  .war-room[data-view="missions"] .war-display { padding-block: 16px; }
+  .war-mission-content { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
+}
+@media (min-width: 801px) and (max-height: 670px) {
+  .war-room { padding-block: 6px; }
+  .war-stage { min-height: 0; padding-block: 13px; }
+  .war-display { padding-block: 14px; }
+  .war-record-heading { margin-bottom: 10px; }
+  .war-record-heading h2, .war-room[data-view="operations"] .war-record-heading h2 { font-size: clamp(1.95rem, 3.4vw, 3.4rem); }
+  .war-operator { max-height: 315px; }
+}
+@media (max-width: 950px) {
+  .war-stage { grid-template-columns: minmax(98px, .55fr) minmax(0, 3fr); }
+  .war-operator { width: clamp(126px, 20%, 210px); }
+  .war-index :is(a,button) { padding-inline: 6px; }
+}
+@media (min-width: 801px) and (max-height: 620px) {
+  .war-room[data-view="missions"] .war-stage { padding-block: 6px; }
+  .war-room[data-view="missions"] .war-display { padding-block: 12px; }
+  .war-room[data-view="missions"] .war-record-heading { margin-bottom: 7px; }
+}
+@media (max-width: 800px) {
+  .war-stage { min-height: 0; }
+  .war-control-deck { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .war-playback { justify-content: space-between; justify-self: start; }
+  .war-index { border-block-start: 1px solid #2c434d; }
+  .war-room[data-view="operations"] .war-index { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@media (max-width: 700px) {
+  .war-stage { display: block; padding: 56px 8px 8px; }
+  .war-floor { height: 30%; bottom: -11%; opacity: .26; }
+  .war-operator { inset: 0 9px auto auto; width: 56px; height: 62px; }
+  .war-display { padding: 15px 12px 12px; }
+  .war-record-heading { margin-bottom: 16px; }
+  .war-mission-content, .war-operation-content { grid-template-columns: minmax(0,1fr); }
+  .war-mission-content { grid-template-areas: "evidence" "notes" "infrastructure"; }
+  .war-operation-facts { gap: 9px; }
+  .war-index, .war-room[data-view="operations"] .war-index { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .war-index :is(a,button) { font-size: .81rem; padding-inline: 9px; }
+  .war-playback { width: min(100%, 246px); }
+}
+:is([data-motion="reduced"],[data-visibility="hidden"]) .war-display::before { animation: none; opacity: 0; }
+[data-motion="reduced"] .war-gesture-signal { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .war-display::before, .war-gesture-signal { opacity: 0; }
+}

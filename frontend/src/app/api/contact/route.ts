@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS = 5;
+const MAX_BODY_BYTES = 12_000;
 
 type ContactPayload = { name?: unknown; email?: unknown; subject?: unknown; message?: unknown; companyWebsite?: unknown };
 
@@ -14,12 +15,36 @@ function text(value: unknown, max: number): string | null {
 }
 
 export async function POST(request: Request) {
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "Message is too large." }, { status: 413 });
+  }
+
   let body: ContactPayload;
+  const reader = request.body?.getReader();
+  if (!reader) return NextResponse.json({ error: "Please submit a valid message." }, { status: 400 });
   try {
-    if (Number(request.headers.get("content-length") ?? 0) > 12_000) return NextResponse.json({ error: "Message is too large." }, { status: 413 });
-    body = await request.json() as ContactPayload;
+    let bytes = 0;
+    let raw = "";
+    const decoder = new TextDecoder();
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > MAX_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        return NextResponse.json({ error: "Message is too large." }, { status: 413 });
+      }
+      raw += decoder.decode(chunk.value, { stream: true });
+    }
+    const payload: unknown = JSON.parse(raw + decoder.decode());
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "Please submit a valid message." }, { status: 400 });
+    }
+    body = payload as ContactPayload;
   } catch {
     return NextResponse.json({ error: "Please submit a valid message." }, { status: 400 });
+  } finally {
+    reader.releaseLock();
   }
 
   // Quietly discard automated submissions caught by the hidden honeypot.
@@ -39,7 +64,7 @@ export async function POST(request: Request) {
   if (!name || !email || !subject || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Check each field and enter a valid email address." }, { status: 400 });
 
   const { RESEND_API_KEY, CONTACT_EMAIL, RESEND_FROM_EMAIL } = process.env;
-  if (!RESEND_API_KEY || !CONTACT_EMAIL || !RESEND_FROM_EMAIL) return NextResponse.json({ error: "Message delivery is not configured yet. Please use LinkedIn for now." }, { status: 503 });
+  if (!RESEND_API_KEY || !CONTACT_EMAIL || !RESEND_FROM_EMAIL) return NextResponse.json({ error: "Message delivery is not configured yet. Please use email or LinkedIn." }, { status: 503 });
 
   try {
     const response = await fetch("https://api.resend.com/emails", {

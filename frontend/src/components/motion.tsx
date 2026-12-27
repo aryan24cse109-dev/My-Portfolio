@@ -1,141 +1,76 @@
 "use client";
 
-import { motion, useScroll } from "motion/react";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export function useEffectiveMotion(): boolean {
-  const [reduce, setReduce] = useState<boolean>(false);
+const storageKey = "portfolio-motion-preference";
+const MotionPreference = createContext<{
+  reduced: boolean;
+  systemReduced: boolean;
+  paused: boolean;
+  setPaused: (paused: boolean) => void;
+}>({ reduced: false, systemReduced: false, paused: false, setPaused: () => {} });
 
-  const checkPreference = useCallback(() => {
-    if (typeof window === "undefined") return;
-    const stored = localStorage.getItem("portfolio-motion-preference");
-    const userReduced = stored === "reduced";
-    // Respect the operating-system accessibility preference as well. An explicit
-    // "reduced" choice or an active OS preference both reduce motion; a plain
-    // "Motion On" setting never overrides an active OS accessibility preference.
-    const systemReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const effectiveReduced = userReduced || systemReduced;
-    setReduce(effectiveReduced);
-    document.documentElement.setAttribute("data-motion", effectiveReduced ? "reduced" : "full");
+export function MotionPreferences({ children }: { children: ReactNode }) {
+  const [paused, setPaused] = useState(false);
+  const [systemReduced, setSystemReduced] = useState(false);
+  const reduced = paused || systemReduced;
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateSystem = () => setSystemReduced(query.matches);
+    const updateVisibility = () => {
+      document.documentElement.dataset.visibility = document.visibilityState;
+    };
+    const updatePreference = () => {
+      try { setPaused(localStorage.getItem(storageKey) === "reduced"); }
+      catch { /* Motion can still be paused for this document. */ }
+    };
+    updateSystem();
+    updateVisibility();
+    updatePreference();
+    query.addEventListener("change", updateSystem);
+    document.addEventListener("visibilitychange", updateVisibility);
+    window.addEventListener("storage", updatePreference);
+    return () => {
+      query.removeEventListener("change", updateSystem);
+      document.removeEventListener("visibilitychange", updateVisibility);
+      window.removeEventListener("storage", updatePreference);
+    };
   }, []);
 
   useEffect(() => {
-    checkPreference();
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => checkPreference();
-    window.addEventListener("portfolio-motion-change", onChange);
-    motionQuery.addEventListener("change", onChange);
-    return () => {
-      window.removeEventListener("portfolio-motion-change", onChange);
-      motionQuery.removeEventListener("change", onChange);
-    };
-  }, [checkPreference]);
+    document.documentElement.dataset.motion = reduced ? "reduced" : "full";
+  }, [reduced]);
 
-  return reduce;
+  return <MotionPreference.Provider value={{ reduced, systemReduced, paused, setPaused }}>
+    {children}
+  </MotionPreference.Provider>;
 }
 
-export function MotionToggle() {
-  const reduce = useEffectiveMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  function toggle() {
-    const next = reduce ? "full" : "reduced";
-    localStorage.setItem("portfolio-motion-preference", next);
-    window.dispatchEvent(new Event("portfolio-motion-change"));
-  }
-
-  if (!mounted) {
-    return (
-      <button className="motion-toggle" type="button" aria-label="Toggle motion animation">
-        <Sparkles size={13} aria-hidden="true" />
-        <span>Motion: On</span>
-      </button>
-    );
-  }
-
-  return (
-    <button
-      className={`motion-toggle ${reduce ? "is-reduced" : "is-active"}`}
-      type="button"
-      onClick={toggle}
-      aria-label={reduce ? "Enable motion animations" : "Enable reduced motion"}
-      title={reduce ? "Click to enable smooth motion animations" : "Click to enable reduced motion mode"}
-    >
-      <Sparkles size={13} aria-hidden="true" />
-      <span>{reduce ? "Motion: Reduced" : "Motion: On"}</span>
-    </button>
-  );
+export function useEffectiveMotion() {
+  return useContext(MotionPreference).reduced;
 }
 
-export function Reveal({
-  children,
-  className = "",
-  delay = 0,
-  from = "up",
-}: {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-  from?: "up" | "left" | "right";
+export function Reveal({ children, className = "", delay = 0 }: {
+  children: ReactNode; className?: string; delay?: number;
 }) {
-  const reduce = useEffectiveMotion();
-  const offset = 22;
-  const x = from === "left" ? -offset : from === "right" ? offset : 0;
-
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: from === "up" ? offset : 0, x }}
-      whileInView={{ opacity: 1, y: 0, x: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{
-        duration: reduce ? 0.01 : 0.58,
-        delay: reduce ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-      {children}
-    </motion.div>
-  );
+  const reduced = useEffectiveMotion();
+  return <motion.div
+    className={"mc-motion-frame " + className}
+    initial={false}
+    whileInView={reduced ? {} : { y: [6, 0], opacity: [0.86, 1] }}
+    viewport={{ once: true, amount: "some" }}
+    transition={{ duration: 0.34, delay: Math.min(delay, 0.24), ease: "easeOut" }}
+  >{children}</motion.div>;
 }
 
 export function RouteTransition({ children }: { children: ReactNode }) {
-  const reduce = useEffectiveMotion();
-  const pathname = usePathname();
-
-  useEffect(() => {
-    // Jump to the top instantly on navigation. The global `scroll-behavior: smooth`
-    // otherwise animates this scroll and can swallow the first click on a nav link
-    // (the page moves between mousedown and mouseup). The opacity/slide transition
-    // below is untouched, so the visual route transition is preserved.
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname]);
-
-  return (
-    <motion.div
-      className="route-transition"
-      initial={reduce ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduce ? 0.01 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-export function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
-  const reduce = useEffectiveMotion();
-
-  return (
-    <motion.div
-      className="scroll-progress"
-      style={{ scaleX: reduce ? 0 : scrollYProgress }}
-      aria-hidden="true"
-    />
-  );
+  const reduced = useEffectiveMotion();
+  return <motion.div
+    className="mc-motion-frame route-transition"
+    initial={reduced ? false : { y: 5, opacity: 0.92 }}
+    animate={{ y: 0, opacity: 1 }}
+    transition={{ duration: reduced ? 0 : 0.22, ease: "easeOut" }}
+  >{children}</motion.div>;
 }

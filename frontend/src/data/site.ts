@@ -1,25 +1,31 @@
+import { routes } from "@/lib/routes";
+
+const defaultSiteUrl = process.env.NODE_ENV === "development"
+  ? "http://localhost:3000"
+  : "https://my-portfolio-bhumatrix.vercel.app";
+const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || defaultSiteUrl);
+
+if (siteUrl.protocol !== "https:" && siteUrl.protocol !== "http:") {
+  throw new Error("NEXT_PUBLIC_SITE_URL must use HTTP or HTTPS.");
+}
+
 export const site = {
   name: "Aryan Agarwal",
   role: "Full-Stack Developer",
+  designation: "Software System Engineer",
+  operatorReference: "ARY-109",
+  systemName: "A.R.Y.A.N. — Engineering Mission Control",
+  agency: "Engineering Intelligence Division",
   description:
     "Full-Stack Developer focused on backend engineering, software development, and practical products.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.NODE_ENV === "development" ? "http://localhost:3000" : ""),
+  url: siteUrl.origin,
   github: "https://github.com/aryan24cse109-dev",
+  email: "aryanagarwal8234@gmail.com",
   linkedin: "https://www.linkedin.com/in/aryan-agarwal-7829b4297/",
   youtube: "https://www.youtube.com/@AryanAgarwal-t6e",
-  resumePath: "/resume/Aryan-Agarwal-CV.pdf",
+  resumePath: routes.resume,
   resumeFileName: "Aryan-Agarwal-CV.pdf",
 } as const;
-
-export const navigation = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Skills", href: "/skills" },
-  { label: "Projects", href: "/projects" },
-  { label: "Experience", href: "/experience" },
-  { label: "GitHub Activity", href: "/github" },
-  { label: "Contact", href: "/contact" },
-] as const;
 
 export const skills = [
   { title: "Languages", items: ["JavaScript", "TypeScript", "Python", "SQL"] },

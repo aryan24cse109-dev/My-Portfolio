@@ -1,3 +1,5 @@
+import { routes } from "@/lib/routes";
+import { pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui";
 import { GitHubDashboard } from "@/components/github-dashboard";
@@ -7,7 +9,7 @@ import { Reveal } from "@/components/motion";
 import { GitHubProfileReadme } from "@/components/github-profile-readme";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "GitHub Activity", description: "GitHub profile, public repositories, and contribution activity for Aryan Agarwal.", alternates: { canonical: "/github" }, openGraph: { images: site.url ? ["/images/og/github-og.png"] : [] } };
+export const metadata: Metadata = pageMetadata(routes.github, "GitHub Activity", "GitHub profile, public repositories and contribution activity for Aryan Agarwal.", "/images/og/github-og.png");
 
 export default async function GithubPage() {
   const data = await getGitHubDashboard(new Date().getFullYear());

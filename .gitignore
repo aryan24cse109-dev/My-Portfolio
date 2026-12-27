@@ -1,6 +1,7 @@
 node_modules/
 .next/
-**/.next-build*/
+.next-dev/
+.next-build*/
 out/
 dist/
 .vercel/
@@ -9,5 +10,7 @@ dist/
 .env.*
 !.env.example
 coverage/
+/.dev-screenshots/
+/.serena/
 Thumbs.db
 Desktop.ini

@@ -1,41 +1,109 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
-import { Reveal } from "@/components/motion";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Send } from "lucide-react";
+import { useEffectiveMotion } from "@/components/motion";
+import { useMaterialization } from "@/components/motion/materialization";
+import { departments, routes } from "@/lib/routes";
+import { PortraitScan } from "@/components/motion/portrait-scan";
+import { SignalField, SignalInterlude } from "@/components/motion/signal-interlude";
 
-type FormState = { status: "idle" | "sending" | "success" | "error"; message: string };
+type State = "ready" | "sending" | "accepted" | "error";
 
-export function ContactForm() {
-  const [state, setState] = useState<FormState>({ status: "idle", message: "" });
-  const submissionLock = useRef(false);
+const cues = [.08, .41, 1.43, 1.7, 1.84, 1.98, 2.12, 2.26] as const;
+
+export function ContactForm({ portrait, channels }: { portrait: ReactNode; channels: ReactNode }) {
+  const [state, setState] = useState<State>("ready");
+  const [message, setMessage] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const reduced = useEffectiveMotion();
+  const { stage, skip, playing } = useMaterialization(cues, armed);
+  const [confirmed, setConfirmed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const terminal = useRef<HTMLHeadingElement>(null);
+  const closeOpening = useCallback(() => { setOpening(false); setArmed(true); }, []);
+  const skipOpening = useCallback(() => {
+    skip();
+    setOpening(false);
+    requestAnimationFrame(() => terminal.current?.focus({ preventScroll: true }));
+  }, [skip]);
+  const closeSuccess = useCallback(() => {
+    setConfirmed(false);
+    requestAnimationFrame(() => terminal.current?.focus({ preventScroll: true }));
+  }, []);
+
+  useEffect(() => {
+    if (!reduced && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden) setOpening(true);
+    else setOpening(false);
+  }, [reduced]);
+  useEffect(() => () => request.current?.abort(), []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submissionLock.current) return;
-    submissionLock.current = true;
+    if (request.current) return;
     const form = event.currentTarget;
-    const formData = new FormData(form);
-    setState({ status: "sending", message: "Sending your message…" });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort("timeout"), 16000);
+    request.current = controller;
+    setState("sending");
+    setMessage("Transmitting…");
     try {
-      const response = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(formData)) });
+      const response = await fetch(routes.contactApi, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))), signal: controller.signal,
+      });
       const result = await response.json() as { ok?: boolean; error?: string };
-      if (!response.ok || !result.ok) throw new Error(result.error || "The message could not be sent.");
+      if (!response.ok || !result.ok) {
+        setState("error");
+        setMessage(result.error || "The message could not be accepted. Try again or use LinkedIn.");
+        return;
+      }
       form.reset();
-      setState({ status: "success", message: "Resend accepted your message for processing. Thank you for reaching out." });
-    } catch (error) {
-      setState({ status: "error", message: error instanceof Error ? error.message : "The message could not be sent. Please use LinkedIn." });
+      setState("accepted");
+      setMessage("Message accepted for processing.");
+      setConfirmed(true);
+    } catch {
+      if (!controller.signal.aborted || controller.signal.reason === "timeout") {
+        setState("error");
+        setMessage("The connection did not complete. Retry or reach out through LinkedIn.");
+      }
     } finally {
-      submissionLock.current = false;
+      clearTimeout(timeout);
+      request.current = null;
     }
   }
 
-  return <form className="contact-form" onSubmit={submit}>
-    <Reveal><span className="eyebrow"><i /> SEND A MESSAGE</span><h2>Tell me about it.</h2></Reveal>
-    <Reveal className="form-field-reveal" delay={0.06}><div className="form-row"><label>Name<input name="name" autoComplete="name" required maxLength={100} /></label><label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label></div></Reveal>
-    <Reveal className="form-field-reveal" delay={0.12}><label>Subject<input name="subject" required maxLength={160} /></label></Reveal>
-    <Reveal className="form-field-reveal" delay={0.18}><label>Message<textarea name="message" rows={6} required maxLength={5000} /></label></Reveal>
-    <label className="honeypot" aria-hidden="true" tabIndex={-1}>Leave this field empty<input name="companyWebsite" tabIndex={-1} autoComplete="off" /></label>
-    <Reveal className="form-field-reveal" delay={0.24}><button className="action-link primary" type="submit" disabled={state.status === "sending"}>{state.status === "sending" ? "Sending…" : "Send message"}<span aria-hidden="true">↗</span></button></Reveal>
-    <p className={`form-status ${state.status}`} role="status" aria-live="polite">{state.message}</p>
-    <p className="contact-note">Your message is submitted through the site’s configured email service. Inbox delivery can be checked in the email provider’s event log. If sending is not configured, the form will say so and direct you to LinkedIn.</p>
-  </form>;
+  return <>
+    {playing && <button type="button" className="cin-reveal-skip" onClick={skipOpening}>Skip reveal</button>}
+    <div className="cin-terminal" data-transmission={state} data-stage={opening ? 0 : stage}
+      data-materializing={opening || playing} inert={opening || confirmed}>
+      <SignalField />
+      {stage >= 3 && stage < 7 && <span className="cin-cross-discharge" aria-hidden="true" />}
+      <section className="cin-comms-identity" aria-labelledby="comms-operator">
+        <figure className="cin-comms-portrait cin-brackets">
+          {portrait}
+          <PortraitScan enabled={!opening && stage >= 1} />
+        </figure>
+        {channels}
+      </section>
+      <form className="cin-contact-form" method="post" onSubmit={submit} aria-busy={state === "sending"} inert={stage < 8 && !opening}>
+        <h2 data-cue={4} ref={terminal} tabIndex={-1}>Initiate Transmission</h2>
+        <div className="cin-form-row" data-cue={5}>
+          <label>Sender Name<input name="name" autoComplete="name" required maxLength={100} /></label>
+          <label>Email Address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+        </div>
+        <label data-cue={6}>Subject<input name="subject" required maxLength={160} /></label>
+        <label data-cue={7}>Message<textarea name="message" rows={4} required maxLength={5000} /></label>
+        <label className="honeypot" aria-hidden="true">Leave this field empty<input name="companyWebsite" tabIndex={-1} autoComplete="off" /></label>
+        <button data-cue={8} type="submit" disabled={state === "sending"}>
+          {state === "sending" ? "Transmitting…" : state === "error" ? "Retry transmission" : "Transmit message"}<Send size={16} aria-hidden="true" />
+        </button>
+        <p className="cin-transmission-status" role="status">{message}</p>
+        <noscript><p>The contact form requires JavaScript. Use a communication channel on this page.</p></noscript>
+      </form>
+    </div>
+    {opening && <SignalInterlude title="COMMS ACCESS" variant="radio" onDone={closeOpening} onSkip={skipOpening} next={departments[0]} />}
+    {confirmed && <SignalInterlude title="TRANSMISSION SUCCEEDED" variant="success" onDone={closeSuccess} />}
+  </>;
 }

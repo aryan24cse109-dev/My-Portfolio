@@ -17,8 +17,8 @@ The `/github` page reads the account configured by `site.github` in `frontend/sr
 - Public profile and public repositories are requested from `https://api.github.com/users/{login}` and `https://api.github.com/users/{login}/repos`. The profile README is requested from `https://api.github.com/repos/{login}/{login}/readme`.
 - Profile, README, and repository calls use public repository/profile data and do not need `GITHUB_TOKEN`.
 - The contribution calendar and contribution-category counts use `https://api.github.com/graphql` and require a server-side `GITHUB_TOKEN`.
-- The client receives profile/dashboard data, never the token. Do not rename it to a `NEXT_PUBLIC_*` variable.
-- `GITHUB_CACHE_SECONDS` controls the in-process dashboard cache and defaults to 3600 seconds (with a 60-second minimum). GitHub REST/GraphQL requests also use Next's one-hour data cache. The public `/api/github` response itself is marked `private, max-age=0, must-revalidate`.
+- The contribution calendar and total are limited to days in the requested year. The client receives profile/dashboard data, never the token. Do not rename it to a `NEXT_PUBLIC_*` variable.
+- `GITHUB_CACHE_SECONDS` controls the in-process dashboard cache and defaults to 3600 seconds (with a 60-second minimum). Public REST profile, README, and repository requests use Next's one-hour data cache. The GraphQL request uses no-store, with successful dashboard results held in the in-process cache. The public `/api/github` response itself is marked `private, max-age=0, must-revalidate`.
 - Repository cards show up to eight non-fork public repositories ordered by last update. A separate link opens the full public repository list on GitHub.
 - If GitHub rate-limits or cannot be reached, the page keeps available public data and shows a truthful unavailable state for fields that could not be loaded.
 
@@ -29,7 +29,7 @@ For local authenticated contribution data, set `GITHUB_TOKEN` in `frontend/.env.
 The form posts to `/api/contact`. That server route validates name, email, subject, and message; checks a honeypot; applies a process-local rate limit; then sends the message to Resend.
 
 - `RESEND_API_KEY` authorizes the server request. It is never sent to browser code.
-- `CONTACT_EMAIL` is the destination inbox and is also shown as a public email link when set.
+- `CONTACT_EMAIL` is the private delivery destination for the form. The public mailto address is separately defined in site data and requires no credentials.
 - `RESEND_FROM_EMAIL` is the sender identity. Its domain/address must be permitted by the Resend account and verified for sending.
 - The visitor's submitted address is used as `reply_to`, not as the sender.
 - Missing settings return an unavailable response. Provider rejection or network failure returns an error response; the form does not show success for either case.
@@ -41,11 +41,11 @@ The rate limiter is a module-level in-memory `Map` allowing five requests per IP
 
 ## Production deployment
 
-1. Import the repository into Vercel and set the project root to `frontend`.
-2. Use `npm run build` and the standard Next.js output settings.
-3. Set `NEXT_PUBLIC_SITE_URL` to the production origin so absolute metadata, sitemap, and robots URLs use the correct host.
-4. Add the server-side GitHub/Resend variables above in Vercel project settings for the appropriate environments. Do not put API keys in public build variables.
-5. Redeploy after configuration changes.
-6. Verify the deployed routes, canonical metadata, sitemap, robots output, responsive layouts, and browser console. Separately confirm GitHub contribution data and Resend message acceptance/delivery in their provider dashboards.
+1. Open the existing project serving [my-portfolio-bhumatrix.vercel.app](https://my-portfolio-bhumatrix.vercel.app). In **Settings → Git**, confirm that it is linked to `aryan24cse109-dev/My-Portfolio` and that its Production Branch is the branch intended for release.
+2. In the existing project's build settings, verify Next.js, root directory `frontend`, Node.js 24.x, build command `npm run build`, and Next.js default output. Confirm the production hostname under **Domains**. Set `NEXT_PUBLIC_SITE_URL` only if the canonical origin needs an override, using an HTTP or HTTPS origin without a path.
+   The current source does not read `NEXT_BUILD_DIR` or set a custom Next.js `distDir`. Keep the existing variable in place. Confirm **Output Directory** is on the Next.js default and that no custom Build Command uses the variable to select a different artifact. The current build writes to `.next`.
+3. In **Settings → Environment Variables**, verify the Production scopes for `GITHUB_TOKEN`, `RESEND_API_KEY`, `CONTACT_EMAIL`, and `RESEND_FROM_EMAIL`. Confirm in Resend that the key has sending permission and that the sender domain is verified. Validate the existing optional `GITHUB_CACHE_SECONDS` setting if present. Keep variable values private.
+4. After the developer approves the release, merge or push the reviewed revision to the connected Production Branch and confirm the deployed commit in the existing project's **Deployments** tab.
+5. Verify the six canonical routes, legacy redirects, mission detail routes, résumé PDF, public mailto link, sitemap, robots, and browser console. Confirm the deployed GitHub endpoint returns a real calendar for the selected year. Use an authorized contact test only after explicit approval and confirm provider acceptance and the separate delivery event in Resend.
 
 Environment variables documented here are requirements, not proof that local or production credentials are configured. The presence of a successful form response is not proof of inbox delivery.

@@ -71,9 +71,10 @@ This portfolio is more than a collection of static profile sections. It brings t
 | Framework | Next.js 15, React 19 |
 | Language | TypeScript |
 | Styling | Tailwind CSS 4, Custom CSS |
-| Animation | Motion for React |
+| Animation | CSS and SVG, GSAP, Motion for React, Motion Primitives |
+| Command Earth | Three.js, React Three Fiber, Drei |
 | Icons | Lucide React |
-| Server Runtime | Node.js |
+| Server Runtime | Node.js 24.x |
 | API Architecture | Next.js Route Handlers |
 | External APIs | GitHub REST API, GitHub GraphQL API |
 | Email Service | Resend |
@@ -136,20 +137,22 @@ My-Portfolio/
     │   │   │   │   └── route.ts
     │   │   │   └── github/
     │   │   │       └── route.ts
-    │   │   ├── projects/
+    │   │   ├── command/
+    │   │   ├── dossier/
+    │   │   ├── arsenal/
+    │   │   ├── missions/
     │   │   │   └── [slug]/
-    │   │   ├── about/
-    │   │   ├── skills/
-    │   │   ├── experience/
+    │   │   ├── operations/
+    │   │   ├── comms/
     │   │   ├── github/
-    │   │   ├── contact/
     │   │   ├── layout.tsx
-    │   │   ├── page.tsx
     │   │   ├── globals.css
+    │   │   ├── mission-control.css
     │   │   ├── sitemap.ts
     │   │   └── robots.ts
     │   │
     │   ├── components/
+    │   ├── features/
     │   ├── data/
     │   │   ├── site.ts
     │   │   ├── projects.ts
@@ -170,97 +173,30 @@ My-Portfolio/
 
 ---
 
-## Selected Projects
+## Holographic War Rooms
 
-The portfolio includes detailed case studies documenting the problem, approach, implementation workflow, technology choices, and engineering challenges behind each project.
+Mission Archives and Field Operations share a perspective stage, an articulated SVG operator, and one active HTML projection. A hand gesture sends a short signal into the display. The scene uses SVG geometry and CSS transforms, while GSAP and Motion Primitives drive the established sequences elsewhere in the portfolio. Command's lazy 3D Earth retains its SVG fallback.
 
-### 01. DealLens
+Mission Archives starts with Jashn Mate. Manual selection updates the visible record immediately and keeps the case-study URL shareable. Opening a case-study URL directly holds that record. Each screenshot keeps its original aspect ratio and opens at full size from the evidence frame.
 
-**Document Comparison & AI-Assisted Change Analysis**
+Field Operations presents seven records as technical contributions. The active record includes its documented responsibilities, project, and outcome where available. Both rooms automatically advance after six seconds of fully materialized reading time, with an operator gesture and outgoing projection between records. Playback stops on the last record. Pause, replay, and direct selection remain available. Reduced motion disables automatic playback, and narrow screens allow the content to scroll.
+The six departments are `/command`, `/dossier`, `/arsenal`, `/missions`,
+`/operations`, and `/comms`. The previous public locations redirect to
+their canonical routes. Existing case-study links retain their slugs.
 
-Compare business agreement revisions, identify meaningful changes, and prepare clarification drafts.
+| Mission | Case study | Evidence |
+|---|---|---|
+| MSN-001 Jashn Mate | `/missions/jashnmate` | [Repository](https://github.com/aryan24cse109-dev/Jashn-Mate) · [Deployment](https://jashn-mate.amplify.app) |
+| MSN-002 Wealthra AI | `/missions/wealthra-ai` | [Repository](https://github.com/aryan24cse109-dev/Wealthra-ai) · [Deployment](https://wealthra-ai.vercel.app) |
+| MSN-003 DealLens | `/missions/deallens` | [Repository](https://github.com/aryan24cse109-dev/DealLens) · [Deployment](https://deal-lens-ten.vercel.app) |
+| MSN-004 IntelliLand AI | `/missions/intelliland-ai` | [Repository](https://github.com/aryan24cse109-dev/intellilandAI) · [Deployment](https://intelliland-ai.vercel.app) |
+| MSN-005 Open Source Contributions | `/missions/open-source` | [Upstream repository](https://github.com/PankajSingh18/AlgoMate) |
 
-- Deterministic document comparison.
-- PDF text extraction.
-- Rule-based change classification and severity.
-- AI-assisted impact interpretation.
-- Structured response validation.
-- Editable communication drafts.
-- PDF, text, and JSON reports.
-
-**Stack:** React · Node.js · Express · PostgreSQL · Prisma · Groq · Zod
-
-[Repository](https://github.com/aryan24cse109-dev/DealLens) · [Live Application](https://deal-lens-ten.vercel.app) · [Demo](https://youtu.be/XoIwsZcT97A)
-
-### 02. Wealthra AI
-
-**Business Finance & Invoice Management Platform**
-
-A business workspace for managing clients, invoices, payments, communication, and receivables.
-
-- Business and client roles.
-- Invoice lifecycle management.
-- Invoice PDF generation.
-- QR-based sandbox payment workflows.
-- Signed payment webhook verification and idempotency.
-- Real-time messaging with WebSockets.
-- Receivables analytics.
-- Hindi/Hinglish assistant workflows.
-
-**Stack:** React · Express 5 · PostgreSQL · Prisma · WebSockets · PDFKit · Razorpay Sandbox
-
-[Repository](https://github.com/aryan24cse109-dev/Wealthra-ai) · [Live Application](https://wealthra-ai.vercel.app) · [Demo](https://youtu.be/mG45OiztM1I)
-
-### 03. IntelliLandAI
-
-**Document Processing & GIS Review Prototype**
-
-Process scanned land records, extract structured information, review discrepancies, and connect records with GIS parcel information.
-
-- Scanned document processing.
-- Hindi OCR workflow.
-- Structured field extraction.
-- Reference-data comparison.
-- Human discrepancy review.
-- GIS parcel visualization.
-- Audit history.
-
-**Stack:** React · FastAPI · Python · PaddleOCR · PostgreSQL · PostGIS · Leaflet
-
-[Repository](https://github.com/aryan24cse109-dev/intellilandAI) · [Live Application](https://intelliland-auvb9qa8u-bhumatrix.vercel.app/login) · [Demo](https://youtu.be/6ntKG6ohBbA)
-
-### 04. Return-Rate-Reducer
-
-**Return Risk Scoring Application**
-
-Explore product-return risk factors through a deterministic weighted scoring workflow.
-
-- Six-dimensional weighted risk matrix.
-- Factor-level score breakdown.
-- FastAPI endpoints.
-- Interactive Streamlit dashboard.
-- API documentation.
-
-**Stack:** Python · FastAPI · Streamlit
-
-[Repository](https://github.com/aryan24cse109-dev/Return-Rate-Reducer) · [Live Dashboard](https://aryan2323-return-rate-reducer.hf.space/dashboard) · [API Docs](https://aryan2323-return-rate-reducer.hf.space/docs)
-
-### 05. Open-source Contributions
-
-**Collaborative Engineering — AlgoMate**
-
-Contributions to the AlgoMate open-source project across application functionality, reliability, AI integrations, and developer tooling.
-
-Selected contributions include:
-
-- AI chatbot integration and streaming improvements.
-- Dashboard authentication redirect fix.
-- Search history and bookmarks.
-- Sandboxed JavaScript execution and rate limiting.
-- GitHub Actions assignment automation.
-- Algorithm navigation and count corrections.
-
-[Upstream Repository](https://github.com/PankajSingh18/AlgoMate)
+The supplied Jashn Mate dashboard image is at
+`frontend/public/images/projects/jashnmate/dashboard.png`. The archive
+shows an upload notice until the file exists. Rebuild and restart production
+after adding it. See the [asset map](docs/ASSET_MAP.md) for evidence paths
+and geographic attribution.
 
 ---
 
@@ -326,41 +262,11 @@ A successful response indicates that Resend accepted the request; it does not in
 
 ## Design & User Experience
 
-The interface follows a **Swiss Editorial + Engineering Case-Study** design direction.
+A.R.Y.A.N. is a fictional Engineering Intelligence Division that presents real projects and operator records. Near-black surfaces and cyan accents frame six distinct instruments: a holographic Earth, a scanned dossier, an energy core, a mission archive, an operation track, and a communications terminal.
 
-### Design Principles
+The primary routes use compact department labels, a single sequential link, and layouts sized for one laptop viewport. Mobile, narrow windows, and larger browser zoom use natural vertical scrolling. Keyboard controls and reduced-motion views expose the same content.
 
-- Warm neutral backgrounds and clean surfaces.
-- Restrained burnt-orange accent color.
-- Strong typographic hierarchy.
-- Structured editorial grids.
-- Purposeful spacing and hairline dividers.
-- Screenshot-focused project presentation.
-- Consistent responsive layouts.
-- Minimal visual decoration.
-
-### Motion & Interaction
-
-Motion for React and CSS transitions provide:
-
-- Controlled section reveals.
-- Interactive navigation.
-- Project hover states.
-- Portrait interactions.
-- Skills exploration.
-- Responsive menu transitions.
-
-The application respects reduced-motion preferences through system settings and its in-app motion control.
-
-### Accessibility
-
-- Semantic HTML landmarks.
-- Keyboard-accessible navigation.
-- Visible focus states.
-- Descriptive image alternative text.
-- Responsive touch targets.
-- Reduced-motion support.
-- Escape-to-close mobile navigation.
+Motion and local Motion Primitives animate text and ordinary transitions. GSAP coordinates the warning, geographic intro, reactor, and operation sequences. The Earth loads independently, and the SVG atlas supports devices without WebGL.
 
 ---
 
@@ -368,7 +274,7 @@ The application respects reduced-motion preferences through system settings and 
 
 ### Prerequisites
 
-- Node.js 20 or later.
+- Node.js 24 LTS. With NVM, run `nvm use` to select the version in `.nvmrc`.
 - npm.
 - Git.
 
@@ -387,7 +293,7 @@ cd My-Portfolio/frontend
 ### 3. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 4. Configure environment variables
@@ -448,7 +354,7 @@ Run these commands from the `frontend/` directory.
 | `npm run build` | Create the production build |
 | `npm run start` | Start the production server |
 | `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run TypeScript validation |
+| `npm run typecheck` | Generate Next.js route types and run TypeScript validation |
 
 Before deployment, validate the application:
 
@@ -473,21 +379,20 @@ The application is deployed on **Vercel**.
 |---|---|
 | Framework | Next.js |
 | Root Directory | `frontend` |
-| Install Command | `npm install` |
+| Install Command | `npm ci` |
 | Build Command | `npm run build` |
 | Output Directory | Next.js default |
 
-Configure production environment variables through the Vercel project settings.
+Use the existing Vercel project connected to this repository. Confirm its production branch, Node.js 24.x, and Production environment-variable scopes before an approved release.
 
-After changing environment variables, trigger a new deployment.
+The public email in Secure Communications uses a mailto link and works independently of the Resend configuration. The contact form uses the existing server-side recipient and verified sender settings. See [deployment and integrations](docs/DEPLOYMENT.md) for the release checks.
 
 ### Post-deployment Checks
 
 - Verify application routes and responsive layouts.
 - Test project detail pages and external links.
 - Verify resume viewing and downloading.
-- Test contact form submission.
-- Check Resend delivery events.
+- Verify contact validation and intercepted submission flows locally. Send a real production test only with explicit approval, then check the corresponding Resend delivery event.
 - Verify GitHub dashboard availability.
 - Inspect browser console and deployment logs.
 
