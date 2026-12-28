@@ -2,7 +2,7 @@
 
 **A.R.Y.A.N. — Engineering Mission Control:** a full-stack portfolio that presents real projects, experience and open-source work as an interactive intelligence division.
 
-**[Live Website](https://my-portfolio-bhumatrix.vercel.app)** · **[Watch the Video](https://youtu.be/u6LlcMk9W0k)** · **[Source Code](https://github.com/aryan24cse109-dev/My-Portfolio)** · **[LinkedIn](https://www.linkedin.com/in/aryan-agarwal-7829b4297/)**
+**[Live Website](https://my-portfolio-bhumatrix.vercel.app)** · **[Watch the Video](https://youtu.be/wG3Cg5ikJlk)** · **[Source Code](https://github.com/aryan24cse109-dev/My-Portfolio)** · **[LinkedIn](https://www.linkedin.com/in/aryan-agarwal-7829b4297/)**
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react)
@@ -12,11 +12,11 @@
 
 ## Video Walkthrough
 
-[![Watch the portfolio walkthrough](docs/screenshots/thumbnail.png)](https://youtu.be/u6LlcMk9W0k)
+[![Watch the portfolio walkthrough](docs/screenshots/thumbnail.png)](https://youtu.be/wG3Cg5ikJlk)
 
 ## Screenshots
 
-<!-- Add images to docs/screenshots/ using these exact, case-sensitive names. -->
+
 
 | Command Centre | Operator Dossier |
 |---|---|
