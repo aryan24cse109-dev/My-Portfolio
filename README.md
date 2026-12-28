@@ -177,9 +177,7 @@ Never commit secrets or expose them through `NEXT_PUBLIC_` variables.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Route types and TypeScript check |
 
-## Deployment
 
-On Vercel, set the root directory to `frontend`, the framework to Next.js and Node.js to 24.x. Use `npm ci` and `npm run build`, then add the environment variables. After deploying, check routes, mobile layouts, links, resume download, GitHub data and the contact form. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations
 
