@@ -131,7 +131,7 @@ Credentials stay on the server. A success message means Resend accepted the requ
 
 ```text
 My-Portfolio/
-├── docs/                 # Design, content, asset and deployment guides
+├── docs/                 # Design Guides
 │   └── screenshots/      # README images
 ├── frontend/
 │   ├── public/           # Brand, images and resume
@@ -189,7 +189,7 @@ On Vercel, set the root directory to `frontend`, the framework to Next.js and No
 
 ## Documentation
 
-[Design system](docs/DESIGN_SYSTEM.md) · [Content guide](docs/CONTENT_GUIDE.md) · [Asset map](docs/ASSET_MAP.md) · [Deployment](docs/DEPLOYMENT.md)
+[Design system](docs/DESIGN_SYSTEM.md) 
 
 ## Connect
 
