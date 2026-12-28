@@ -8,7 +8,7 @@ import { site } from "@/data/site";
 import { routes } from "@/lib/routes";
 
 type Day = NonNullable<GitHubDashboardData["calendar"]>["days"][number];
-type Intelligence = Pick<GitHubDashboardData, "calendar" | "profile" | "year">;
+type Intelligence = Pick<GitHubDashboardData, "calendar" | "profile">;
 
 function Calendar({ days }: { days: Day[] }) {
   const [index, setIndex] = useState(days.length - 1);
@@ -47,34 +47,43 @@ function Calendar({ days }: { days: Day[] }) {
 }
 
 export function GitHubTelemetry() {
-  const [data, setData] = useState<Intelligence | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  const year = new Date().getUTCFullYear();
+  const [data, setData] = useState<Intelligence | null>();
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(routes.githubApi + "?year=" + year, { signal: controller.signal })
+    void fetch(routes.githubApi + "?period=rolling", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("GitHub unavailable");
         const result = await response.json() as Intelligence;
         if (!controller.signal.aborted) setData(result);
-      }).catch(() => { if (!controller.signal.aborted) setUnavailable(true); });
+      }).catch(() => { if (!controller.signal.aborted) setData(null); });
     return () => controller.abort();
-  }, [year]);
+  }, []);
+
+  const profile = data?.profile;
+  const calendar = data?.calendar?.days.length ? data.calendar : null;
+  const loading = data === undefined;
 
   return <section className="cin-intelligence" aria-labelledby="intelligence-heading">
-    <p className="cin-kicker">Live intelligence</p>
-    <h2 id="intelligence-heading">GitHub Intelligence</h2>
-    <div className="cin-github-profile">
-      {data?.profile?.avatar && <Image src={data.profile.avatar} width={40} height={40} alt="" unoptimized />}
-      <div><strong>@{data?.profile?.login ?? "aryan24cse109-dev"}</strong>
-        <p>{data?.profile?.bio || "Full-stack development, backend engineering, and open-source contributions."}</p></div>
+    <h2 id="intelligence-heading" data-command-reveal>GitHub Intelligence</h2>
+    <div className="cin-github-profile" data-command-reveal>
+      {profile ? <>
+        {profile.avatar && <Image src={profile.avatar} width={60} height={60} alt="" unoptimized />}
+        <div><strong>@{profile.login}</strong>
+          {profile.bio && <p>{profile.bio}</p>}
+        </div>
+      </> : <p role="status">{loading ? "Retrieving GitHub profile…" : "GitHub profile unavailable."}</p>}
     </div>
-    <div className="cin-contribution">
-      <h3>Contribution Activity <span>{data?.year ?? year}</span></h3>
-      {data?.calendar?.days.length ? <Calendar days={data.calendar.days} /> :
-        <p className="cin-calendar-state" role="status">{data || unavailable ? "GitHub contribution calendar unavailable." : "Retrieving contribution activity…"}</p>}
+    <div className="cin-contribution" aria-label="Contribution activity">
+      <p className="cin-calendar-state" data-command-reveal role={calendar ? undefined : "status"}>
+        {calendar ? <><strong>{calendar.total.toLocaleString("en-US")}</strong>
+          {" "}{calendar.total === 1 ? "contribution" : "contributions"} in the last year</> :
+          loading ? "Retrieving contribution activity…" : "GitHub contribution calendar unavailable."}
+      </p>
+      <div className="cin-calendar-content" data-command-reveal>
+        {calendar && <Calendar days={calendar.days} />}
+      </div>
     </div>
-    <a className="cin-github-link" href={site.github} target="_blank" rel="noreferrer">Visit GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
+    <a className="cin-github-link" data-command-reveal href={site.github} target="_blank" rel="noreferrer">Visit GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
   </section>;
 }

@@ -33,7 +33,7 @@ export function departmentForPath(pathname: string) {
 }
 
 export const legacyRedirects = [
-  ...departments.map(({ legacy, href }) => ({ source: legacy, destination: href, permanent: true })),
+  ...departments.map(({ legacy, href }) => ({ source: legacy, destination: href, permanent: legacy !== "/" })),
   { source: "/projects/return-rate-reducer", destination: routes.missions, permanent: true },
   { source: missionPath("return-rate-reducer"), destination: routes.missions, permanent: true },
   { source: departments[3].legacy + "/:slug", destination: missionPath(":slug"), permanent: true },

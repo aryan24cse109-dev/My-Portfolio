@@ -22,7 +22,7 @@ export function ExperienceList() {
 
   return <>
     <WarRoom view="operations" record={recordId(active) + ":" + playback.revision}
-      entering={active === 0} phase={playback.phase} onInteraction={playback.interact} onFinish={playback.finish}
+      entering={active === 0} phase={playback.phase} gesture={playback.gesture} onInteraction={playback.pause} onFinish={playback.finish}
       controls={<PlaybackControls label="Operation sequence" playing={playback.playing}
         unavailable={playback.reduced || last} onToggle={playback.toggle}
         previous={<button type="button" aria-label="Previous operation" disabled={active === 0}

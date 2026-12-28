@@ -3,6 +3,7 @@ import { site } from "@/data/site";
 
 const githubHeaders = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "aryan-agarwal-portfolio" };
 const cachePolicy = { revalidate: 3600 } as const;
+const login = new URL(site.github).pathname.split("/").filter(Boolean).at(-1) ?? "";
 const dashboardCache = new Map<string, { expiresAt: number; value: GitHubDashboardData }>();
 
 export type GitHubDashboardData = {
@@ -24,7 +25,7 @@ type ProfileResponse = { login: string; name: string | null; bio: string | null;
 type RepositoryResponse = { name: string; description: string | null; language: string | null; stargazers_count: number; forks_count: number; html_url: string; fork: boolean; private: boolean; updated_at: string; pushed_at: string | null; visibility?: string }[];
 type ReadmeResponse = { content: string; encoding: string; html_url: string; download_url: string };
 
-const graphQLQuery = `query PortfolioActivity($login: String!, $from: DateTime!, $to: DateTime!) {
+const graphQLQuery = `query PortfolioActivity($login: String!, $from: DateTime, $to: DateTime) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } }
@@ -35,13 +36,91 @@ const graphQLQuery = `query PortfolioActivity($login: String!, $from: DateTime!,
   }
 }`;
 
+function getCacheSeconds() {
+  const configuredCacheSeconds = Number(process.env.GITHUB_CACHE_SECONDS);
+  return Number.isSafeInteger(configuredCacheSeconds) && configuredCacheSeconds > 0
+    ? Math.max(60, configuredCacheSeconds)
+    : 3600;
+}
+
+function getProfile() {
+  return fetch(`https://api.github.com/users/${login}`, { headers: githubHeaders, next: cachePolicy, signal: AbortSignal.timeout(8000) }).then(async (response) => response.ok ? await response.json() as ProfileResponse : null).catch(() => null);
+}
+
+function mapProfile(record: ProfileResponse | null): GitHubDashboardData["profile"] {
+  return record ? { login: record.login, name: record.name, bio: record.bio, avatar: record.avatar_url, url: record.html_url, publicRepos: record.public_repos, location: record.location, blog: record.blog, company: record.company, followers: record.followers, following: record.following } : null;
+}
+
+async function getContributionCollection(token: string, range?: { from: string; to: string }) {
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST", headers: { ...githubHeaders, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: graphQLQuery, variables: { login, ...range } }),
+    cache: "no-store", signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(response.status === 401 ? "GitHub rejected the server token. Configure a valid GITHUB_TOKEN to load contribution data." : response.status === 403 || response.status === 429 ? "GitHub API rate limit reached. Try again later." : "GitHub contribution data is temporarily unavailable.");
+  const result = await response.json() as {
+    data?: { user?: { contributionsCollection: {
+      contributionCalendar: { totalContributions: number; weeks: { contributionDays: { date: string; contributionCount: number; contributionLevel: string }[] }[] };
+      pullRequestContributions: { totalCount: number };
+      issueContributions: { totalCount: number };
+      pullRequestReviewContributions: { totalCount: number };
+    } | null } | null };
+    errors?: { message: string }[];
+  };
+  const collection = result.data?.user?.contributionsCollection;
+  // Distinguish GraphQL errors from a missing user and from genuinely empty data.
+  if (result.errors?.length) {
+    const combined = result.errors.map((item) => item.message).join("; ");
+    throw new Error(/rate limit/i.test(combined)
+      ? "GitHub API rate limit reached. Try again later."
+      : /could not resolve to a user|not found|forbidden|access denied/i.test(combined)
+        ? "GitHub could not resolve this account for contribution data. Check the token scopes (read:user) and the configured profile."
+        : "GitHub returned an error while loading contribution data.");
+  }
+  if (!result.data?.user) throw new Error("GitHub could not resolve this account for contribution data. Check the configured GitHub profile URL.");
+  if (!collection) throw new Error("GitHub did not return contribution data for this account.");
+  return collection;
+}
+
+function calendarDays(collection: Awaited<ReturnType<typeof getContributionCollection>>) {
+  return collection.contributionCalendar.weeks.flatMap((week) => week.contributionDays)
+    .map((day) => ({ date: day.date, count: day.contributionCount, level: Math.min(4, Math.max(0, ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"].indexOf(day.contributionLevel))) }));
+}
+
+type CommandActivity = Pick<GitHubDashboardData, "profile" | "calendar">;
+let rollingActivity: { day: string; expiresAt: number; calendar: NonNullable<CommandActivity["calendar"]> } | undefined;
+let rollingRequest: { day: string; result: Promise<CommandActivity["calendar"]> } | undefined;
+
+async function getRollingCalendar(token: string): Promise<CommandActivity["calendar"]> {
+  const day = new Date().toISOString().slice(0, 10);
+  if (rollingActivity?.day === day && rollingActivity.expiresAt > Date.now()) return rollingActivity.calendar;
+  if (rollingRequest?.day === day) return rollingRequest.result;
+
+  // GitHub resolves omitted dates to its rolling year. Keep its total and days together.
+  const result = getContributionCollection(token).then((collection) => {
+    const calendar = { total: collection.contributionCalendar.totalContributions, days: calendarDays(collection) };
+    if (!Number.isSafeInteger(calendar.total) || !calendar.days.length) return null;
+    if (rollingRequest?.result === result) {
+      rollingActivity = { day, expiresAt: Date.now() + getCacheSeconds() * 1000, calendar };
+    }
+    return calendar;
+  }).catch(() => null).finally(() => {
+    if (rollingRequest?.result === result) rollingRequest = undefined;
+  });
+  rollingRequest = { day, result };
+  return result;
+}
+
+export async function getCommandActivity(): Promise<CommandActivity> {
+  const token = process.env.GITHUB_TOKEN;
+  const [profile, calendar] = await Promise.all([getProfile(), token ? getRollingCalendar(token) : null]);
+  return { profile: mapProfile(profile), calendar };
+}
+
 export async function getGitHubDashboard(year: number, includePullRequestStatuses = false): Promise<GitHubDashboardData> {
   const safeYear = Number.isInteger(year) && year >= 2010 && year <= new Date().getFullYear() ? year : new Date().getFullYear();
   const cacheKey = `${safeYear}:${includePullRequestStatuses ? "with-pull-requests" : "activity-only"}`;
-  const configuredCacheSeconds = Number(process.env.GITHUB_CACHE_SECONDS);
-  const cacheSeconds = Number.isSafeInteger(configuredCacheSeconds) && configuredCacheSeconds > 0
-    ? Math.max(60, configuredCacheSeconds)
-    : 3600;
+  const cacheSeconds = getCacheSeconds();
   const cached = dashboardCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const cache = (value: Omit<GitHubDashboardData, "cacheSeconds">) => { const cachedValue = { ...value, cacheSeconds }; // Never cache failed/empty contribution results as if they were successful, so a
@@ -50,8 +129,7 @@ export async function getGitHubDashboard(year: number, includePullRequestStatuse
   const start = `${safeYear}-01-01T00:00:00Z`;
   const end = `${safeYear}-12-31T23:59:59Z`;
   const token = process.env.GITHUB_TOKEN;
-  const login = new URL(site.github).pathname.split("/").filter(Boolean).at(-1) ?? "";
-  const profilePromise = fetch(`https://api.github.com/users/${login}`, { headers: githubHeaders, next: cachePolicy, signal: AbortSignal.timeout(8000) }).then(async (response) => response.ok ? await response.json() as ProfileResponse : null).catch(() => null);
+  const profilePromise = getProfile();
   const repositoriesPromise = fetch(`https://api.github.com/users/${login}/repos?sort=updated&direction=desc&per_page=100&type=owner`, { headers: githubHeaders, next: cachePolicy, signal: AbortSignal.timeout(8000) }).then(async (response) => response.ok ? await response.json() as RepositoryResponse : []).catch(() => [] as RepositoryResponse);
   const readmePromise = fetch(`https://api.github.com/repos/${login}/${login}/readme`, { headers: githubHeaders, next: cachePolicy, signal: AbortSignal.timeout(8000) }).then(async (response) => {
     if (response.status === 404) return { readme: null, status: "missing" as const };
@@ -88,7 +166,7 @@ export async function getGitHubDashboard(year: number, includePullRequestStatuse
   })().catch((error) => ({ __error: error instanceof Error ? error.message : "GitHub pull request status is temporarily unavailable." })) : Promise.resolve({} as GitHubDashboardData["contributionDetails"]);
 
   const [profileResult, reposResult, readmeResult, detailRecords] = await Promise.all([profilePromise, repositoriesPromise, readmePromise, statusPromise]);
-  const profile = profileResult ? { login: profileResult.login, name: profileResult.name, bio: profileResult.bio, avatar: profileResult.avatar_url, url: profileResult.html_url, publicRepos: profileResult.public_repos, location: profileResult.location, blog: profileResult.blog, company: profileResult.company, followers: profileResult.followers, following: profileResult.following } : null;
+  const profile = mapProfile(profileResult);
   const repositories = reposResult.filter((repo) => !repo.fork && !repo.private && (repo.visibility === undefined || repo.visibility === "public")).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 8).map((repo) => ({ name: repo.name, description: repo.description, language: repo.language, stars: repo.stargazers_count, forks: repo.forks_count, url: repo.html_url, updatedAt: repo.updated_at, pushedAt: repo.pushed_at, visibility: "public" as const }));
   const contributionStatusError = (detailRecords as { __error?: string }).__error;
   const contributionDetails = contributionStatusError ? {} as GitHubDashboardData["contributionDetails"] : detailRecords as GitHubDashboardData["contributionDetails"];
@@ -96,36 +174,8 @@ export async function getGitHubDashboard(year: number, includePullRequestStatuse
 
   if (!token) return cache({ year: safeYear, profile, profileReadme: readmeResult.readme, profileReadmeStatus: readmeResult.status, repositories, calendar: null, counts: null, contributionStatuses, contributionDetails, contributionStatusError, error: "Set GITHUB_TOKEN on the server to load contribution calendar and category counts." });
   try {
-    const response = await fetch("https://api.github.com/graphql", {
-      method: "POST", headers: { ...githubHeaders, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query: graphQLQuery, variables: { login: profile?.login ?? site.github.split("/").at(-1), from: start, to: end } }),
-      cache: "no-store", signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(response.status === 401 ? "GitHub rejected the server token. Configure a valid GITHUB_TOKEN to load contribution data." : response.status === 403 || response.status === 429 ? "GitHub API rate limit reached. Try again later." : "GitHub contribution data is temporarily unavailable.");
-    const result = await response.json() as {
-      data?: { user?: { contributionsCollection: {
-        contributionCalendar: { weeks: { contributionDays: { date: string; contributionCount: number; contributionLevel: string }[] }[] };
-        pullRequestContributions: { totalCount: number };
-        issueContributions: { totalCount: number };
-        pullRequestReviewContributions: { totalCount: number };
-      } | null } | null };
-      errors?: { message: string }[];
-    };
-    const collection = result.data?.user?.contributionsCollection;
-    // Distinguish GraphQL errors from a missing user and from genuinely empty data.
-    if (result.errors?.length) {
-      const combined = result.errors.map((item) => item.message).join("; ");
-      throw new Error(/rate limit/i.test(combined)
-        ? "GitHub API rate limit reached. Try again later."
-        : /could not resolve to a user|not found|forbidden|access denied/i.test(combined)
-          ? "GitHub could not resolve this account for contribution data. Check the token scopes (read:user) and the configured profile."
-          : "GitHub returned an error while loading contribution data.");
-    }
-    if (!result.data?.user) throw new Error("GitHub could not resolve this account for contribution data. Check the configured GitHub profile URL.");
-    if (!collection) throw new Error("GitHub did not return contribution data for this account and year.");
-    const days = collection.contributionCalendar.weeks.flatMap((week) => week.contributionDays)
-      .filter((day) => day.date.startsWith(safeYear + "-"))
-      .map((day) => ({ date: day.date, count: day.contributionCount, level: Math.min(4, Math.max(0, ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"].indexOf(day.contributionLevel))) }));
+    const collection = await getContributionCollection(token, { from: start, to: end });
+    const days = calendarDays(collection).filter((day) => day.date.startsWith(safeYear + "-"));
     return cache({ year: safeYear, profile, profileReadme: readmeResult.readme, profileReadmeStatus: readmeResult.status, repositories, calendar: { total: days.reduce((total, day) => total + day.count, 0), days }, counts: { pullRequests: collection.pullRequestContributions.totalCount, issues: collection.issueContributions.totalCount, codeReviews: collection.pullRequestReviewContributions.totalCount }, contributionStatuses, contributionDetails, contributionStatusError });
   } catch (error) {
     return cache({ year: safeYear, profile, profileReadme: readmeResult.readme, profileReadmeStatus: readmeResult.status, repositories, calendar: null, counts: null, contributionStatuses, contributionDetails, contributionStatusError, error: error instanceof Error ? error.message : "GitHub activity is temporarily unavailable." });

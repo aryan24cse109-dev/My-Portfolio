@@ -91,7 +91,7 @@ function Globe({ target, revision, active, paused, interactive, onReady, onFailu
       enableZoom={false}
       enableDamping={!paused}
       autoRotate={interactive && active && !paused}
-      autoRotateSpeed={target === "global" ? .65 : .14}
+      autoRotateSpeed={target === "global" ? 3.8 : .14}
       rotateSpeed={0.6}
     />
   </>;

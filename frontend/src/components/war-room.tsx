@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type AnimationEvent, t
 import { useEffectiveMotion } from "@/components/motion";
 import "@/app/war-room.css";
 
-const RECORD_READING_MS = 6000;
+const RECORD_READING_MS = 2000;
 type Phase = "initialize" | "retrieve" | "await-evidence" | "hold" | "dismiss";
 
 export function useRecordPlayback({ active, count, ready = true, autoStart = true, advance }: {
@@ -18,9 +18,8 @@ export function useRecordPlayback({ active, count, ready = true, autoStart = tru
   const reduced = useEffectiveMotion();
   const [mounted, setMounted] = useState(false);
   const [armed, setArmed] = useState(autoStart);
-  const [reading, setReading] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [progress, setProgress] = useState<{ record: number; phase: Exclude<Phase, "initialize" | "await-evidence"> }>(
+  const [progress, setProgress] = useState<{ record: number; phase: Exclude<Phase, "initialize" | "await-evidence">; signalled?: boolean }>(
     { record: active, phase: "retrieve" },
   );
   const remaining = useRef({ record: active, revision: 0, ms: RECORD_READING_MS });
@@ -43,7 +42,7 @@ export function useRecordPlayback({ active, count, ready = true, autoStart = tru
   }, [active, reduced]);
 
   useEffect(() => {
-    if (!playing || reading || phase !== "hold") return;
+    if (!playing || phase !== "hold") return;
 
     if (remaining.current.record !== active || remaining.current.revision !== revision) {
       remaining.current = { record: active, revision, ms: RECORD_READING_MS };
@@ -78,22 +77,13 @@ export function useRecordPlayback({ active, count, ready = true, autoStart = tru
       stopClock.current = () => {};
       document.removeEventListener("visibilitychange", synchronize);
     };
-  }, [active, phase, playing, reading, revision]);
-
-  const interruptDismissal = useCallback(() => {
-    stopClock.current();
-    setProgress((state) => state.phase === "dismiss" ? { ...state, phase: "hold" } : state);
-  }, []);
+  }, [active, phase, playing, revision]);
 
   const pause = useCallback(() => {
-    interruptDismissal();
+    stopClock.current();
     setArmed(false);
-  }, [interruptDismissal]);
-
-  const interact = useCallback((engaged: boolean) => {
-    if (engaged) interruptDismissal();
-    setReading(engaged);
-  }, [interruptDismissal]);
+    setProgress((state) => state.phase === "dismiss" ? { ...state, phase: "hold" } : state);
+  }, []);
 
   function replay() {
     stopClock.current();
@@ -105,14 +95,14 @@ export function useRecordPlayback({ active, count, ready = true, autoStart = tru
 
   function finish(event: AnimationEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
-    if (phase === "retrieve" && event.animationName === "war-materialize") {
+    if (phase === "retrieve" && ["war-materialize", "war-operation-materialize"].includes(event.animationName)) {
       remaining.current = { record: active, revision, ms: RECORD_READING_MS };
       setProgress({ record: active, phase: "hold" });
     }
-    if (phase === "dismiss" && event.animationName === "war-dismiss") {
-      if (playing && !reading && !document.hidden) {
+    if (phase === "dismiss" && ["war-dismiss", "war-operation-dismiss"].includes(event.animationName)) {
+      if (playing && !document.hidden) {
         advance(active + 1);
-        setProgress({ record: active + 1, phase: "retrieve" });
+        setProgress({ record: active + 1, phase: "retrieve", signalled: true });
       } else {
         setProgress({ record: active, phase: "hold" });
       }
@@ -120,92 +110,99 @@ export function useRecordPlayback({ active, count, ready = true, autoStart = tru
   }
 
   return {
-    playing, reduced, revision, phase, interact, replay, pause, finish,
+    playing, reduced, revision, phase, replay, pause, finish,
+    gesture: phase === "dismiss" || (phase === "retrieve" && !(progress.record === active && progress.signalled)),
     toggle: () => { if (playing) pause(); else setArmed(true); },
   };
 }
 
-function Operator({ entering }: { entering: boolean }) {
-  const id = useId();
-  const suit = id + "-suit";
-  const beam = id + "-beam";
-
-  return <svg className="war-operator" data-entering={entering} viewBox="0 0 280 360" aria-hidden="true">
-    <defs>
-      <linearGradient id={suit} x1="10%" y1="5%" x2="90%" y2="70%">
-        <stop stopColor="#21333e" />
-        <stop offset=".5" stopColor="#12202b" />
-        <stop offset="1" stopColor="#070e16" />
-      </linearGradient>
-      <linearGradient id={beam}>
-        <stop stopColor="#e6fff8" />
-        <stop offset=".46" stopColor="#73dcca" />
-        <stop offset="1" stopColor="#77dacc" stopOpacity=".2" />
-      </linearGradient>
-    </defs>
-    <path className="war-console" d="M20 231h187l62 25-69 12H18L3 252z" />
-    <path className="war-console-edge" d="M18 268h182l69-12M200 268v29M18 268v29M31 238h66m103 0 36 16" />
-    <path className="war-console-edge" d="M28 277h151m39-5 28-6" opacity=".45" />
-    <ellipse cx="121" cy="339" rx="79" ry="10" fill="#03080e" opacity=".76" />
-    <g className="war-operator-body">
-      <path d="M85 251h71l2 53 8 34h-30l-13-50-10 2-14 48H71l8-40z" fill="#0a141d" stroke="#203943" />
-      <path d="m71 334 28 1-1 10H59l2-7zm68 0 26 1 13 6v4h-38z" fill="#071019" />
-      <path d="m94 133-22 14-9 36 9 53 15-2-3-51 10-31z" fill={`url(#${suit})`} stroke="#31505b" />
-      <g className="war-operator-arm">
-        <path d="m147 137 20 6 21 25 20-21 11 8-19 31-16 4-32-23z" fill={`url(#${suit})`} stroke="#3d656d" />
-        <path d="m208 147 6-17 6-6 2 3-4 8 8-8 3 3-3 13-7 12z" fill="#496b70" stroke="#85b0ad" strokeWidth="1" />
-        <path d="m203 151 11 9m-42 3 12 18" fill="none" stroke="#719b9f" opacity=".56" />
-      </g>
-      <path d="M105 118h29l3 10 19 11 4 39-9 37 10 43-41 10-39-10 7-43-7-39 10-32 18-15z" fill={`url(#${suit})`} stroke="#43636b" />
-      <path d="M103 133q17 15 34 0m-44 46 25 6 33-7m-33 7v67m-33-21 17-9m52 9-15-8" fill="none" stroke="#54727b" opacity=".52" />
-      <path d="M109 130v-20h22v20l-11 6z" fill="#29454d" />
-      <path d="M101 86q4-17 20-18 18 0 24 16l-2 21-10 14-13 3-14-9-6-17z" fill="#15242e" stroke="#456770" />
-      <path d="m101 95 2-16 9-10q17-5 28 8l4 12-8-7-9 6-14-4z" fill="#090f17" />
-      <path d="m108 111 11 4 15-4m-29 30 14 8 19-9" fill="none" stroke="#82aea9" opacity=".48" />
+function SeatedOperator() {
+  const suit = useId();
+  return <svg className="war-operator war-seated" viewBox="0 0 300 340" aria-hidden="true">
+    <defs><linearGradient id={suit} x2="90%" y2="100%">
+      <stop stopColor="#304652" /><stop offset="1" stopColor="#101b24" />
+    </linearGradient></defs>
+    <path d="M29 311H265" fill="none" stroke="#263d48" />
+    <path d="m45 221 177-39 53 25-179 51z" fill="#182d37" stroke="#50717a" />
+    <path d="m96 258 179-51v10L96 268l-51-35v-12m185 8v73m-156-50v57" fill="#0b171f" stroke="#39515e" />
+    <path d="m166 219 58-15 19 7-62 17z" fill="#416865" stroke="#87b5af" />
+    <path d="m173 220 54-14m-46 18 47-12m-34 6 6 2m5-6 5 2" fill="none" stroke="#96c2b8" strokeWidth=".8" />
+    <path d="m160 143 70-17 8 52-71 19z" fill="#12282e" stroke="#527b82" />
+    <path d="m168 152 53-13m-51 20 32-8m-31 14 48-12m-46 25 23-6m1 13 2 12m-15 4 39-10" fill="none" stroke="#659a96" opacity=".7" />
+    <path d="M131 238q25-3 48 8l-7 42-9 18h-22l9-44-31 1z" fill="#15252e" stroke="#36515e" />
+    <path d="m142 301 21-3 20 8v5h-44z" fill="#0b151e" stroke="#30444f" />
+    <path d="M93 126q18-8 39-1l12 24-13 12-35-17z" fill="#354c51" stroke="#5e7779" />
+    <path d="M89 108q-4-14 7-23 8-8 26-5 22 4 23 19l-4 16-8 5-4 13-21 2-9-12-8-2z" fill="#2b4147" stroke="#698487" />
+    <path d="M91 114q-10-11-3-23 10-15 31-12 17 1 24 12l-6 9-14-1-9 17-12 6-5-14z" fill="#101a22" />
+    <path d="M100 141q18 13 31-1l22 12 9 22-18 42 6 37q-30 18-68 3l-9-40-3-39q2-24 30-36z" fill={ "url(#" + suit + ")" } stroke="#516c79" />
+    <path d="m89 153 25 17 30-10m-30 10 3 29-5 28m-35-49 12 30m54-20-9 26" fill="none" stroke="#597482" opacity=".66" />
+    <path d="M78 160q-13 7-15 28l19 34 17-8-13-23 7-22" fill="#223641" stroke="#536e79" />
+    <g className="war-seated-arm">
+      <path d="M146 156q8-5 15 3l13 22 31-18 10 10-37 27q-8 6-15-2l-24-26" fill={ "url(#" + suit + ")" } stroke="#537581" />
+      <path d="m205 163 12-12 13-3 3 4-11 5 9 1-1 4-10 4-5 7z" fill="#5c787a" stroke="#9ab9b2" />
+      <path d="m165 182 8 11m20-24 8 13" fill="none" stroke="#799897" opacity=".5" />
     </g>
+    <path d="M59 209q29 11 65 10l12 39q-12 19-64 16l-13-12z" fill="#111e28" stroke="#617984" />
+    <path d="M61 216q31 13 60 10m-46 42 46-11m-19 18v28m-25 8 25-8 24 8" fill="none" stroke="#4f6976" />
     <g className="war-gesture-signal">
-      <path d="M220 124q20-15 36-9l22-12" fill="none" stroke={`url(#${beam})`} strokeWidth="1.6" pathLength="1" />
-      <circle cx="220" cy="124" r="3" fill="#c8fff4" />
-      <circle cx="220" cy="124" r="10" fill="none" stroke="#93d9d6" strokeWidth=".7" />
+      <path pathLength="1" d="M230 150q22-8 39-29l29-22" />
+      <circle cx="230" cy="150" r="7" />
     </g>
   </svg>;
 }
 
-export function WarRoom({ view, record, entering, phase, onInteraction, onFinish, controls, index, children }: {
+function IntelligenceOfficer() {
+  const coat = useId();
+  return <svg className="war-operator war-officer" viewBox="0 0 300 340" aria-hidden="true">
+    <defs><linearGradient id={coat} x2="100%" y2="78%">
+      <stop stopColor="#263d4c" /><stop offset="1" stopColor="#101b28" />
+    </linearGradient></defs>
+    <path d="M40 307h241m-214 8h187" fill="none" stroke="#304551" />
+    <path d="m130 237 91 1 14 67h-47l-16-47-11 47h-47z" fill="#101c27" stroke="#38515f" />
+    <path d="m154 93 42-1 5 33-24 20-29-15z" fill="#3d535a" stroke="#69878b" />
+    <path d="M157 114q19 18 35-1l12 10 33 18-11 63 1 54-49 10-58-12 6-65-13-43z" fill={ "url(#" + coat + ")" } stroke="#577482" />
+    <path d="m149 121 25 24-16 18-19-32m61-11-24 25 17 17 24-30m-41 28-3 96m36-34 14 4m-86-7 19-4" fill="none" stroke="#597985" />
+    <path d="M151 61q2-18 24-20 23-2 31 17l-2 25-6 18-13 12-15-2-15-14-7-19z" fill="#5b7279" stroke="#87a19f" />
+    <path d="M148 76q-7-28 12-36 18-8 36 2l10 14-2 16-8-16q-14 8-37 6l-5 17z" fill="#13202b" stroke="#536c74" />
+    <path d="m159 76 11-2m13 0 12 2m-19 1-4 14 6 2m-10 6 7 2 9-2" fill="none" stroke="#263c47" strokeLinecap="round" />
+    <path d="m163 80 4 1m20 0 4-1m-32 10 4 8" fill="none" stroke="#98b4ad" strokeLinecap="round" />
+    <path d="M221 135q20 5 22 22l2 43q-2 14-15 17l-71 7-3-17 57-19-3-31" fill={ "url(#" + coat + ")" } stroke="#587684" />
+    <path d="m171 205-19-2-12 8 1 11 20 5 12-6z" fill="#536e74" stroke="#8baaa5" />
+    <path d="m70 167 87 12 14 46-88-10z" fill="#0a151f" stroke="#91b7b7" strokeWidth="1.4" />
+    <path d="m77 172 75 11 10 35-74-9z" fill="#24434d" stroke="#5b8e93" />
+    <path d="m90 182 30 4m-28 4 52 7m-47 2 22 3" fill="none" stroke="#9dd6cd" opacity=".66" />
+    <g className="war-stylus-arm">
+      <path d="M124 140q-15 4-18 19l-2 20q3 9 13 6l27-11-4-11-15 3 9-14" fill={ "url(#" + coat + ")" } stroke="#587684" />
+      <path d="m140 163 10-7 9 2 4 7-4 5-14 4z" fill="#5f7b7d" stroke="#96b1a9" />
+      <path d="m163 155-24 27" fill="none" stroke="#bfdfde" strokeWidth="2" strokeLinecap="round" />
+    </g>
+    <g className="war-gesture-signal">
+      <path pathLength="1" d="M139 182Q92 148 59 132L2 108" />
+      <path pathLength="1" d="M139 182Q86 164 44 153L2 144" opacity=".48" />
+      <circle cx="139" cy="182" r="8" />
+    </g>
+  </svg>;
+}
+
+export function WarRoom({ view, record, phase, gesture, onInteraction, onFinish, controls, index, children, entering }: {
   view: "missions" | "operations";
   record: string;
-  entering: boolean;
   phase: Phase;
-  onInteraction: (reading: boolean) => void;
+  gesture: boolean;
+  onInteraction: () => void;
   onFinish: (event: AnimationEvent<HTMLDivElement>) => void;
   controls: ReactNode;
   index: ReactNode;
   children: ReactNode;
+  entering?: boolean;
 }) {
-  const pressed = useRef(false);
-  const focused = useRef(false);
-
-  function releasePointer() {
-    if (!pressed.current) return;
-    pressed.current = false;
-    onInteraction(focused.current);
-  }
-
-  return <div className="war-room" data-view={view} data-phase={phase}>
+  return <div className="war-room" data-view={view} data-phase={phase} data-gesture={gesture} data-entering={entering}>
     <div className="war-stage">
       <div className="war-set" aria-hidden="true">
         <div className="war-floor" />
-        <Operator key={record} entering={entering} />
+        {view === "missions" ? <SeatedOperator /> : <IntelligenceOfficer />}
       </div>
-      <div className="war-projection"
-        onPointerDown={() => { pressed.current = true; onInteraction(true); }}
-        onPointerUp={releasePointer}
-        onPointerCancel={releasePointer}
-        onPointerLeave={releasePointer}
-        onFocusCapture={() => { focused.current = true; onInteraction(true); }}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) { focused.current = false; onInteraction(pressed.current); }
-        }}>
+      <div className="war-projection" onPointerDown={onInteraction} onWheel={onInteraction} onFocusCapture={onInteraction}>
         <div key={record} className="war-display" onAnimationEnd={onFinish}>{children}</div>
       </div>
     </div>

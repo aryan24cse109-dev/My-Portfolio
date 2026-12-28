@@ -62,8 +62,8 @@ export function MissionEntrance({ records }: { records: MissionArchiveRecord[] }
   const next = active + 1 < records.length ? active + 1 : null;
 
   return <WarRoom view="missions" record={mission.slug + ":" + playback.revision}
-    entering={pathname === routes.missions && active === 0} phase={playback.phase}
-    onInteraction={playback.interact} onFinish={playback.finish}
+    phase={playback.phase}
+    gesture={playback.gesture} onInteraction={playback.pause} onFinish={playback.finish}
     index={<nav className="war-index" aria-label="Mission records">
       {records.map((entry, index) => <Link key={entry.slug} href={missionPath(entry.slug)} scroll={false}
         aria-current={index === active ? (index === current ? "page" : "true") : undefined}

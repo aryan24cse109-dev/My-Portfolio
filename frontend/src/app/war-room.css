@@ -13,7 +13,7 @@
   isolation: isolate;
   overflow: clip;
   display: grid;
-  grid-template-columns: minmax(145px, .72fr) minmax(0, 3.3fr);
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3.9fr);
   align-items: center;
   min-height: clamp(380px, 65svh, 620px);
   padding: clamp(12px, 2.2vw, 35px) clamp(14px, 2.7vw, 48px) clamp(14px, 2.4vw, 37px) 0;
@@ -50,34 +50,25 @@
   height: 92%;
   overflow: visible;
 }
-.war-console { fill: #101e28; stroke: #42616a; stroke-width: .8; }
-.war-console-edge { fill: none; stroke: #44636c; stroke-width: .8; }
-.war-operator-body { transform-origin: 120px 343px; }
-.war-operator-arm { transform-origin: 153px 145px; }
-.war-room[data-phase="retrieve"] .war-operator-arm { animation: war-arm 660ms cubic-bezier(.2,.6,.2,1) both; }
-.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-operator-body { animation: war-approach 420ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-operator-arm { animation-delay: 110ms; }
-.war-room[data-phase="dismiss"] .war-operator-arm { animation: war-sweep 320ms ease-in-out both; }
-.war-gesture-signal { opacity: 0; }
-.war-room[data-phase="retrieve"] .war-gesture-signal { animation: war-signal 480ms 150ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-gesture-signal { animation-delay: 260ms; }
-.war-gesture-signal path { stroke-dasharray: 1; }
-.war-room[data-phase="retrieve"] .war-gesture-signal path { animation: war-travel 480ms 150ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-operator[data-entering="true"] .war-gesture-signal path { animation-delay: 260ms; }
-@keyframes war-sweep {
-  0%, 100% { transform: rotate(30deg); }
-  48% { transform: rotate(6deg) translateX(-6px); }
+.war-seated-arm { transform-origin: 149px 161px; transform: rotate(13deg); }
+.war-stylus-arm { transform-origin: 125px 147px; transform: rotate(-10deg); }
+.war-gesture-signal { opacity: 0; fill: none; stroke: #b5f7e9; stroke-width: 1.6; }
+.war-gesture-signal path { stroke-dasharray: .15 .85; stroke-dashoffset: .15; }
+.war-room[data-gesture="true"] .war-seated-arm { animation: war-reach 500ms ease-out both; }
+.war-room[data-gesture="true"] .war-stylus-arm { animation: war-tap 420ms ease-out both; }
+.war-room[data-gesture="true"] .war-gesture-signal { animation: war-signal 330ms 150ms ease-out both; }
+.war-room[data-gesture="true"] .war-gesture-signal path { animation: war-travel 330ms 150ms ease-out both; }
+@keyframes war-reach {
+  31%, 46% { transform: rotate(0); }
 }
-@keyframes war-approach {
-  from { transform: translate(-12px, 7px) scale(.92); opacity: .55; }
+@keyframes war-tap {
+  37%, 49% { transform: rotate(0); }
 }
-@keyframes war-arm {
-  0%, 100% { transform: rotate(30deg) translateX(-4px); }
-  31% { transform: rotate(0); }
-  60% { transform: rotate(-11deg) translateX(2px); }
+@keyframes war-signal {
+  0%, 100% { opacity: 0; }
+  10%, 70% { opacity: 1; }
 }
-@keyframes war-signal { 0%, 100% { opacity: 0; } 21%, 59% { opacity: 1; } }
-@keyframes war-travel { from { stroke-dashoffset: 1; } to { stroke-dashoffset: -.15; } }
+@keyframes war-travel { to { stroke-dashoffset: -.85; } }
 
 .war-projection {
   grid-column: 2;
@@ -88,51 +79,22 @@
   border-block: 1px solid #30444c;
 }
 .war-display { position: relative; isolation: isolate; padding: clamp(15px, 2.35vw, 38px); }
-.war-display::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  pointer-events: none;
-  border-block-start: 1px solid var(--war-accent);
-  background: linear-gradient(112deg, #68d1c82b 0%, transparent 60%);
-  transform-origin: left center;
-  opacity: 0;
-}
-.war-display::after {
-  content: "";
-  position: absolute;
-  inset: 8px 10px auto auto;
-  width: 17px;
-  height: 12px;
-  border-block-start: 1px solid #80aaa9;
-  border-inline-end: 1px solid #80aaa9;
-  pointer-events: none;
-}
-/* The display animation ends after the staggered content and retrieval gesture. */
-.war-room[data-phase="retrieve"] .war-display { animation: war-materialize 810ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display::before { animation: war-projection-light 540ms 95ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display header { animation: war-detail-in 260ms 150ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display figure { animation: war-detail-in 310ms 220ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display :is(.war-mission-notes,.war-operation-notes) { animation: war-detail-in 300ms 290ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display .war-infrastructure { animation: war-detail-in 260ms 345ms ease-out both; }
-.war-room[data-phase="retrieve"] .war-display .war-record-links { animation: war-detail-in 230ms 410ms ease-out both; }
-.war-room[data-phase="dismiss"] .war-display { animation: war-dismiss 320ms ease-in both; }
-@keyframes war-dismiss {
-  to { opacity: .24; transform: perspective(650px) translateX(-16px) rotateY(3deg) scale(.98); }
-}
-@keyframes war-projection-light {
-  0% { opacity: 0; transform: translateX(-12px) skewY(-3deg) scaleX(.88); }
-  34% { opacity: .9; transform: translateX(-5px) skewY(-1deg) scaleX(.99); }
-  100% { opacity: 0; }
-}
+.war-room[data-phase="retrieve"] .war-display { animation: war-materialize 380ms cubic-bezier(.2,.65,.28,1) both; }
+.war-room[data-phase="retrieve"][data-gesture="true"] .war-display { animation-delay: 360ms; }
+.war-room[data-phase="dismiss"] .war-display { animation: war-dismiss 230ms 350ms ease-in both; }
 @keyframes war-materialize {
-  0%, 16% { opacity: .72; transform: perspective(1000px) translateX(7px) rotateY(-3deg); }
-  79%, 100% { opacity: 1; transform: none; }
+  from { opacity: .25; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
 }
-@keyframes war-detail-in {
-  from { opacity: .63; transform: translateY(3px); }
+@keyframes war-dismiss {
+  to { opacity: 0; translate: 14px 0; }
 }
+@keyframes war-operation-materialize {
+  from { opacity: .25; clip-path: inset(0 0 0 100%); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes war-operation-dismiss { to { opacity: 0; translate: -14px 0; } }
+@keyframes war-index-reveal { from { opacity: 0; translate: 0 5px; } }
 .war-record-heading { margin-bottom: clamp(12px, 2.3vh, 24px); }
 .war-record-id {
   margin: 0;
@@ -168,7 +130,17 @@
 .war-infrastructure ul { display: flex; gap: 4px 14px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
 .war-infrastructure li { color: #bdcfd8; font: .73rem/1.44 var(--mono); }
 .war-infrastructure li:not(:last-child)::after { content: "·"; color: #619595; margin-inline-start: 12px; }
-.war-room[data-view="operations"] .war-projection { width: min(100%, 1040px); justify-self: end; }
+.war-room[data-view="operations"] .war-stage {
+  grid-template-columns: minmax(0, 3.2fr) minmax(150px, 1fr);
+  padding-inline: clamp(14px, 2.7vw, 48px) 0;
+}
+.war-room[data-view="operations"] .war-operator { left: auto; right: 0; width: clamp(150px, 24%, 355px); }
+.war-room[data-view="operations"] .war-projection { grid-column: 1; border-inline: 0; border-inline-end: 1px solid var(--war-rule); }
+.war-room[data-view="operations"][data-phase="retrieve"] .war-display { animation-name: war-operation-materialize; }
+.war-room[data-view="operations"][data-phase="dismiss"] .war-display { animation-name: war-operation-dismiss; }
+.war-room[data-view="operations"][data-entering="true"][data-phase="retrieve"] .war-index:not(:focus-within) {
+  animation: war-index-reveal 270ms 350ms ease-out both;
+}
 .war-room[data-view="operations"] .war-record-heading h2 { max-width: 20ch; font-size: clamp(2.1rem, 4.3vw, 4.9rem); text-wrap: initial; }
 .war-operation-content { display: grid; grid-template-columns: minmax(115px, .72fr) minmax(0, 2fr); gap: clamp(16px, 3.6vw, 54px); }
 .war-operation-facts { display: grid; align-content: start; gap: 12px; margin: 0; border-inline-start: 1px solid #769e9e; padding-inline-start: 13px; }
@@ -223,9 +195,10 @@
   .war-room[data-view="operations"] .war-index { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
 @media (max-width: 700px) {
-  .war-stage { display: block; padding: 56px 8px 8px; }
+  .war-stage, .war-room[data-view="operations"] .war-stage { display: block; padding: 114px 8px 8px; }
   .war-floor { height: 30%; bottom: -11%; opacity: .26; }
-  .war-operator { inset: 0 9px auto auto; width: 56px; height: 62px; }
+  .war-operator, .war-room[data-view="operations"] .war-operator { inset: -17px 9px auto auto; width: 134px; height: 144px; }
+  .war-seated { inset-inline: 7px auto; }
   .war-display { padding: 15px 12px 12px; }
   .war-record-heading { margin-bottom: 16px; }
   .war-mission-content, .war-operation-content { grid-template-columns: minmax(0,1fr); }
@@ -234,9 +207,4 @@
   .war-index, .war-room[data-view="operations"] .war-index { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .war-index :is(a,button) { font-size: .81rem; padding-inline: 9px; }
   .war-playback { width: min(100%, 246px); }
-}
-:is([data-motion="reduced"],[data-visibility="hidden"]) .war-display::before { animation: none; opacity: 0; }
-[data-motion="reduced"] .war-gesture-signal { opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .war-display::before, .war-gesture-signal { opacity: 0; }
 }

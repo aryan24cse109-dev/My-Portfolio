@@ -13,8 +13,8 @@ export default function CommsPage() {
   const portrait = <Image src={commsPortrait} alt="Aryan Agarwal in the supplied communications portrait" fill priority
     sizes="(max-width: 800px) 88vw, 38vw" />;
   const channels = <>
-    <h2 id="comms-operator">{site.name}</h2>
-    <p className="cin-designation">{site.designation}</p>
+    <h2 id="comms-operator">Beyonders.</h2>
+    <p className="cin-designation">Engineering Systems. Building Connections.</p>
     <div className="cin-links">
       <a href={routes.resume} target="_blank" rel="noreferrer">View CV <ArrowUpRight size={15} aria-hidden="true" /></a>
       <a href={routes.resume} download="Aryan-Agarwal-CV.pdf">Download CV</a>
